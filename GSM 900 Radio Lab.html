@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2G (GSM) Network Simulation Dashboard</title>
+<meta name="claude:search" content="Detailed interactive GSM 900 radio lab. Okumura-Hata link budget, handover between two BTS, GMSK waveforms, I/Q and phase trajectory, bit error rate simulation, five-carrier spectrum 925.0 to 925.8 MHz with 3GPP mask comparison, channel plan, TDMA frame, 26 and 51 multiframes and timing advance.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f1f4f3;--card:#fff;--ink:#14262b;--mut:#5b6e72;--line:#d3dcdb;--a:#0b8a80;--b:#b8730a;--c:#b8326b;--grid:#e1e8e7;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171b;--card:#13232a;--ink:#e3efee;--mut:#8aa3a6;--line:#233840;--a:#5fd3c8;--b:#f2b84b;--c:#ee7aa9;--grid:#1c3139;--on:#06201d}}
+:root[data-theme="dark"]{--bg:#0c171b;--card:#13232a;--ink:#e3efee;--mut:#8aa3a6;--line:#233840;--a:#5fd3c8;--b:#f2b84b;--c:#ee7aa9;--grid:#1c3139;--on:#06201d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+h1{font:600 24px/1.2 inherit;margin:4px 0}h2{font-size:15px;margin:0 0 4px;font-weight:600}h3{font-size:13px;margin:0 0 2px;font-weight:600}
+.s{color:var(--mut);margin:0 0 8px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-top:12px}.w2{grid-column:1/-1}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+canvas{width:100%;height:210px;display:block}canvas.t{height:260px}canvas.sq{height:250px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}
+label{font-size:13px;color:var(--mut);display:block}label b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--a)}
+select{width:100%;padding:5px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.k span{font-size:12px;color:var(--mut);display:block}
+.k strong{font:600 18px "IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.slots{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px 0}
+.slots div{border:1px solid var(--line);text-align:center;padding:8px 0;border-radius:4px;cursor:pointer;font-size:13px}.slots div.on{background:var(--a);color:var(--on);font-weight:600}
+.burst{display:flex;height:46px;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.burst div{display:flex;align-items:center;justify-content:center;font-size:11px;border-right:1px solid var(--card);overflow:hidden;white-space:nowrap;color:var(--on)}
+.mf{display:grid;gap:2px;margin:6px 0}.mf div{height:22px;font-size:10px;text-align:center;line-height:22px;border-radius:2px;background:var(--a);color:var(--on)}
+button{background:var(--a);color:var(--on);border:0;border-radius:6px;padding:7px 12px;font:600 13px inherit;cursor:pointer}button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}.bad{color:var(--c)}.ok{color:var(--a)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+ul{margin:4px 0;padding-left:18px;font-size:13px;color:var(--mut)}
+</style></head><body><main>
+<h1>GSM 900 radio lab</h1>
+<p class="s">Downlink simulation of a 2G network: Okumura-Hata link budget, handover, GMSK waveforms, five carriers from 925.0 to 925.8 MHz and TDMA framing. Every figure is computed in your browser from a model, not measured.</p>
+<div class="card"><div class="ctl">
+<label>BTS A power per carrier <b id="vP"></b><input id="P" type="range" min="20" max="46" value="43"></label>
+<label>MS distance from BTS A <b id="vD"></b><input id="D" type="range" min="0.1" max="15" step="0.1" value="3"></label>
+<label>Extra loss (shadow / indoor) <b id="vF"></b><input id="F" type="range" min="0" max="25" value="6"></label>
+<label>BTS antenna height <b id="vH"></b><input id="H" type="range" min="30" max="200" step="5" value="50"></label>
+<label>Gaussian filter BT <b id="vB"></b><input id="B" type="range" min="0.2" max="0.5" step="0.05" value="0.3"></label>
+<label>Environment (Okumura-Hata)<select id="E"><option value="0">Urban, small/medium city</option><option value="1">Suburban</option><option value="2">Open / rural</option></select></label>
+<label>Analysed carrier<select id="C"></select></label>
+<label>Spectrum level reference<select id="R"><option value="0">At the MS receiver input</option><option value="1">At the BTS antenna connector</option></select></label>
+</div><div class="row"><button id="drv">Drive the MS</button><button class="g" id="rst">Reset</button><button class="g" id="nb">New bit sequence</button><button class="g" id="z">Send all zeros (FCCH tone)</button></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+<div class="card w2"><h2>Network architecture</h2><p class="s">Only the Um radio interface is simulated. Core elements are context, with no signalling or traffic load.</p>
+<svg viewBox="0 0 760 110" style="width:100%;height:auto;font:12px system-ui"><g fill="none" stroke="var(--mut)" stroke-width="1.5"><path d="M95 55H155M255 55H315M415 55H475M575 55H635"/><path d="M525 30V18H665V30" stroke-dasharray="4 3"/></g>
+<g fill="var(--card)" stroke="var(--a)" stroke-width="1.5"><rect x="15" y="35" width="80" height="40" rx="6"/><rect x="155" y="35" width="100" height="40" rx="6"/><rect x="315" y="35" width="100" height="40" rx="6"/><rect x="475" y="35" width="100" height="40" rx="6"/><rect x="635" y="35" width="100" height="40" rx="6"/></g>
+<g fill="var(--ink)" text-anchor="middle"><text x="55" y="59">MS</text><text x="205" y="59">BTS</text><text x="365" y="59">BSC</text><text x="525" y="59">MSC / VLR</text><text x="685" y="59">PSTN</text></g>
+<g fill="var(--b)" text-anchor="middle"><text x="125" y="48">Um</text><text x="285" y="48">Abis</text><text x="445" y="48">A</text><text x="595" y="48">PSTN link</text><text x="595" y="14">HLR / AuC / EIR (MAP)</text></g></svg></div>
+<div class="card w2"><h2>Coverage and handover between BTS A and BTS B</h2><p class="s">Sites 6 km apart, BTS B fixed at 43 dBm. Handover occurs once B exceeds A by an assumed 4 dB margin.</p><canvas id="cov" class="t"></canvas><div id="hov" class="s"></div></div>
+<div class="card"><h2>1. Data bits d and encoded symbols α</h2><p class="s">αᵢ = 1 − 2(dᵢ ⊕ dᵢ₋₁), 24 symbols.</p><canvas id="c1"></canvas></div>
+<div class="card"><h2>2. Frequency deviation after Gaussian filter (kHz)</h2><p class="s">Limit ±67.71 kHz = bit rate / 4.</p><canvas id="c2"></canvas></div>
+<div class="card"><h2>3. Phase trajectory (degrees)</h2><p class="s">At most ±90° per symbol (h = 0.5).</p><canvas id="c3"></canvas></div>
+<div class="card"><h2>4. I/Q baseband at MS input (µV)</h2><p class="s">Amplitude from the link budget, 50 Ω.</p><canvas id="c4"></canvas></div>
+<div class="card"><h2>5. RF waveform illustration</h2><p class="s">Carrier scaled to 4 cycles per symbol. A real 925 MHz carrier has about 3 415 cycles per symbol. Constant envelope.</p><canvas id="c5"></canvas></div>
+<div class="card"><h2>6. Received I/Q with receiver noise</h2><p class="s">Noise set by the link budget, 270.8 kHz noise bandwidth.</p><canvas id="c6" class="sq"></canvas></div>
+<div class="card"><h2>7. Bit error rate, uncoded, AWGN only</h2><p class="s">Monte Carlo phase-difference receiver, ideal antipodal bound, estimate for this BT, and operating point.</p><canvas id="c7"></canvas></div>
+<div class="card"><h2>8. Normal burst power versus time (dB)</h2><p class="s">Illustrative raised-cosine ramps, not the 3GPP conformance mask.</p><canvas id="c8"></canvas></div>
+<div class="card w2"><h2>Carrier spectrum, 925.0 to 925.8 MHz</h2><p class="s">Welch estimate of the ideal GMSK signal, integrated in a 30 kHz rectangular bandwidth. All five carriers have the slider power and uncorrelated data. Real transmitters add amplifier distortion and phase noise.</p><canvas id="c9" class="t"></canvas></div>
+<div class="card w2"><h2>Channel plan</h2><p class="s">925.0 MHz is the lower edge of the E-GSM downlink band; its channel, ARFCN 974, belongs to the R-GSM extension (E-GSM is 975 to 1023). Use of these frequencies depends on national allocation. Neighbouring 200 kHz carriers are not normally assigned to one cell; all five are shown for study. Assumed BCCH on 925.2 MHz.</p>
+<div class="tw"><table id="ch"><thead><tr><th>Downlink</th><th>ARFCN</th><th>Uplink</th><th>Role</th><th>Level at MS</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h2>Modulation spectrum versus 3GPP limit</h2><p class="s">Analysed carrier, dBc in 30 kHz. Limits are approximate; check 3GPP TS 45.005.</p><canvas id="c10"></canvas><div id="mg" class="s"></div></div>
+<div class="card"><h2>Adjacent-channel leakage</h2><p class="s">Measured on the analysed carrier alone.</p><div class="tw"><table id="ac"><thead><tr><th>Offset</th><th>Measured</th><th>Limit</th><th>Margin</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card w2"><h2>TDMA frame structure</h2><p class="s">One 200 kHz carrier is shared by 8 timeslots. Select a slot. Assumed allocation on the BCCH carrier: TS0 BCCH/CCCH, TS1 SDCCH/8, TS2 to TS7 traffic.</p>
+<div class="slots" id="slots"></div><div id="sl" class="s"></div>
+<h3>Normal burst, 148 bits + 8.25 guard bits (0.577 ms)</h3><div class="burst" id="burst"></div>
+<h3>26-multiframe, traffic channels (120 ms)</h3><p class="s">T = TCH/FS speech, S = SACCH, I = idle.</p><div class="mf" id="m26" style="grid-template-columns:repeat(26,1fr)"></div>
+<h3>51-multiframe, BCCH carrier timeslot 0, downlink, non-combined (235.4 ms)</h3><p class="s">F = FCCH, S = SCH, B = BCCH, C = CCCH, I = idle. Frame 0 to 50, 10 per row.</p><div class="mf" id="m51" style="grid-template-columns:repeat(10,1fr)"></div>
+<h3>Hierarchy</h3><div class="tw"><table><tbody><tr><td>Bit period</td><td>3.692 µs</td></tr><tr><td>Timeslot</td><td>156.25 bits, 0.577 ms</td></tr><tr><td>TDMA frame</td><td>8 slots, 4.615 ms</td></tr><tr><td>26-multiframe / 51-multiframe</td><td>120 ms / 235.4 ms</td></tr><tr><td>Superframe</td><td>51 × 26 frames, 6.12 s</td></tr><tr><td>Hyperframe</td><td>2 048 superframes, 3 h 28 min 53 s</td></tr></tbody></table></div>
+<h3 style="margin-top:8px">Uplink timing for the current distance</h3><div id="ta" class="s"></div></div>
+<div class="card w2"><h2>Model assumptions and limitations</h2><ul><li>Link budget: BTS antenna gain 15 dBi, cable loss 3 dB, MS gain 0 dBi, MS height 1.5 m, receiver noise figure 8 dB, reference sensitivity −102 dBm.</li><li>Okumura-Hata is valid for 150 to 1500 MHz, base height 30 to 200 m, distance 1 to 20 km. Below 1 km the page extrapolates. Path loss never falls below free space.</li><li>Left out: multipath fading, Doppler, co-channel interference, convolutional coding, interleaving, equalisation, frequency hopping, speech coding, uplink power control, DTX and core signalling. Synchronisation is ideal, so BER is not the RXQUAL or FER a handset reports.</li><li>On a real BCCH carrier the BTS keeps constant power on all slots; the power slider is a what-if planning control.</li></ul></div>
+</div></main>
+<script>
+const $=i=>document.getElementById(i),st=getComputedStyle(document.documentElement),V=n=>st.getPropertyValue(n).trim();
+const FC=[925.0,925.2,925.4,925.6,925.8],ARF=f=>Math.round(1024+(f-45-890)/0.2),RB=270833.333;
+let seed=3,zeros=0,slot=2,cache={};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gn=r=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+const tk=(a,b,n=5)=>{const r=(b-a)/n,m=Math.pow(10,Math.floor(Math.log10(r))),s=[1,2,5,10].map(x=>x*m).find(x=>x>=r),o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o};
+function gm(bits,S,bt){const n=bits.length,N=n*S,a=[];let p=0;for(const b of bits){a.push(1-2*(b^p));p=b}
+const sg=Math.sqrt(Math.log(2))/(2*Math.PI*bt)*S,KL=3*S,k=[];let ks=0;for(let i=-KL;i<=KL;i++){const g=Math.exp(-i*i/(2*sg*sg));k.push(g);ks+=g}
+const r=new Float64Array(N),f=new Float64Array(N),ph=new Float64Array(N);for(let i=0;i<N;i++)r[i]=a[i/S|0];
+for(let i=0;i<N;i++){let s=0;for(let j=-KL;j<=KL;j++){const m=i+j;s+=(m<0?a[0]:m>=N?a[n-1]:r[m])*k[j+KL]}f[i]=s/ks}
+let c=0;for(let i=0;i<N;i++){c+=f[i]/S;ph[i]=Math.PI/2*c}return{a,f,ph,N}}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let j=0;j<l/2;j++){const u=i+j,v=u+l/2,tr=re[v]*cr-im[v]*ci,ti=re[v]*ci+im[v]*cr;re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function psd(bt){const key='p'+bt;if(cache[key])return cache[key];const S=16,NF=4096,R=rng(99),bits=Array.from({length:2048},()=>R()<.5?0:1),g=gm(bits,S,bt),X=new Float64Array(NF);
+for(let o=0;o+NF<=g.N;o+=NF/2){const re=new Float64Array(NF),im=new Float64Array(NF);for(let i=0;i<NF;i++){const w=.5-.5*Math.cos(2*Math.PI*i/NF);re[i]=w*Math.cos(g.ph[o+i]);im[i]=w*Math.sin(g.ph[o+i])}fft(re,im);for(let k=0;k<NF;k++)X[(k+NF/2)%NF]+=re[k]*re[k]+im[k]*im[k]}
+let tot=0;for(const v of X)tot+=v;const df=S*RB/NF,W=Math.round(30000/df),cs=[0];for(let k=0;k<NF;k++)cs.push(cs[k]+X[k]);
+const d=new Float64Array(NF);for(let k=0;k<NF;k++){const a=Math.max(0,k-W/2|0),b=Math.min(NF,a+W);d[k]=10*Math.log10((cs[b]-cs[a])/tot+1e-14)}
+return cache[key]={d,df,NF}}
+const dbc=(P,off)=>{const i=Math.round(off*1000/P.df)+P.NF/2;return i<0||i>=P.NF?-110:P.d[i]};
+const mk=[[0,.5],[100,.5],[200,-30],[250,-33],[400,-60],[600,-66],[1200,-69],[1800,-71],[4000,-71]];
+const lim=o=>{o=Math.abs(o);for(let i=1;i<mk.length;i++)if(o<=mk[i][0]){const a=mk[i-1],b=mk[i];return a[1]+(b[1]-a[1])*(o-a[0])/(b[0]-a[0])}return -71};
+function erfc(x){const z=Math.abs(x),t=1/(1+.3275911*z),y=t*(.254829592+t*(-.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-z*z);return x>=0?y:2-y}
+const Q=x=>.5*erfc(x/Math.SQRT2),alpha=bt=>Math.min(1,.68+(bt-.25)*3.4);
+function mc(bt){const key='m'+bt;if(cache[key])return cache[key];const S=8,n=1500,R=rng(5),bits=Array.from({length:n},()=>R()<.5?0:1),g=gm(bits,S,bt),out=[];
+for(let e=0;e<=14;e+=2){const sd=Math.sqrt(S/Math.pow(10,e/10)/2),th=[];for(let k=1;k<n;k++){let re=0,im=0;for(let j=-2;j<2;j++){const p=g.ph[k*S+j];re+=Math.cos(p)+sd*gn(R);im+=Math.sin(p)+sd*gn(R)}th.push(Math.atan2(im,re))}
+let er=0;for(let k=1;k<th.length-1;k++){let d=th[k+1]-th[k];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;if((d>0?1:-1)!==g.a[k+1])er++}out.push([e,Math.max(er/(n-3),1e-5)])}
+return cache[key]=out}
+const lg=Math.log10;
+const PL=(d,e,hb)=>{d=Math.max(d,.05);const lf=lg(925),a=(1.1*lf-.7)*1.5-(1.56*lf-.8);let u=69.55+26.16*lf-13.82*lg(hb)-a+(44.9-6.55*lg(hb))*lg(d);
+if(e==1)u-=2*Math.pow(lg(925/28),2)+5.4;if(e==2)u+=-4.78*lf*lf+18.33*lf-40.94;return Math.max(u,32.45+20*lf+20*lg(d))};
+const NOISE=-174+10*lg(RB)+8,N30=-174+10*lg(30e3)+8;
+function cv(id){const c=$(id),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.max(10,r.width*d);c.height=r.height*d;const x=c.getContext('2d');x.scale(d,d);x.font="11px system-ui,sans-serif";return{x,w:r.width,h:r.height}}
+function frame(o,x0,x1,y0,y1,xt,yt,xl,yl){const g=o.x,w=o.w,h=o.h,L=46,B=24,T=8,Rr=8;g.fillStyle=V('--mut');g.strokeStyle=V('--grid');g.lineWidth=1;
+const mx=v=>L+(v-x0)/(x1-x0)*(w-L-Rr),my=v=>T+(1-(v-y0)/(y1-y0))*(h-T-B);
+g.textAlign='center';for(const v of xt){const p=mx(v);g.beginPath();g.moveTo(p,T);g.lineTo(p,h-B);g.stroke();g.fillText(String(v),p,h-B+13)}
+g.textAlign='right';for(const v of yt){const p=my(v);g.beginPath();g.moveTo(L,p);g.lineTo(w-Rr,p);g.stroke();g.fillText(String(v),L-4,p+4)}
+g.textAlign='left';if(xl)g.fillText(xl,L+2,h-2);g.save();g.translate(10,h/2);g.rotate(-Math.PI/2);g.textAlign='center';if(yl)g.fillText(yl,0,0);g.restore();return{mx,my,g,o}}
+function line(m,xs,ys,col,wd=1.8,dash){const g=m.g;g.strokeStyle=col;g.lineWidth=wd;g.setLineDash(dash||[]);g.beginPath();xs.forEach((a,i)=>{const p=m.mx(a),q=m.my(ys[i]);i?g.lineTo(p,q):g.moveTo(p,q)});g.stroke();g.setLineDash([])}
+function dots(m,xs,ys,col,r=2){const g=m.g;g.fillStyle=col;g.globalAlpha=.6;xs.forEach((a,i)=>{g.beginPath();g.arc(m.mx(a),m.my(ys[i]),r,0,7);g.fill()});g.globalAlpha=1}
+const txt=(m,t,x,y,c)=>{m.g.fillStyle=c||V('--mut');m.g.textAlign='left';m.g.fillText(t,x,y)};
+function wf(bt){const R=rng(seed),b=zeros?Array(24).fill(0):Array.from({length:24},()=>R()<.5?0:1);return{b,...gm(b,16,bt)}}
+const R2=rng(21),n1=[],n2=[];for(let i=0;i<384;i++){n1.push(gn(R2));n2.push(gn(R2))}
+function core(){const P=+$('P').value,D=+$('D').value,F=+$('F').value,H=+$('H').value,bt=+$('B').value,e=+$('E').value;
+const rx=(p,d)=>p+15-3-PL(d,e,H)-F,RX=rx(P,D),SNR=RX-NOISE,al=alpha(bt),eb=Math.pow(10,SNR/10),BER=Math.max(1e-9,Q(Math.sqrt(2*al*eb)));
+let lo=.01,hi=100;for(let i=0;i<40;i++){const m=(lo+hi)/2;rx(P,m)>-102?lo=m:hi=m}
+let ho=6;for(let d=.05;d<=6;d+=.01)if(rx(43,6-d)>rx(P,d)+4){ho=d;break}
+return{P,D,F,H,bt,e,rx,RX,SNR,BER,al,RAD:lo,ho}}
+function draw(){const c=core(),{P,D,F,H,bt,rx,RX,SNR,BER,RAD,ho}=c;
+$('vP').textContent=P+' dBm ('+(Math.pow(10,P/10)/1000).toFixed(1)+' W)';$('vD').textContent=D.toFixed(1)+' km'+(D<1?' (extrapolated)':'');$('vF').textContent=F+' dB';$('vH').textContent=H+' m';$('vB').textContent=bt.toFixed(2);
+const A=Math.sqrt(Math.pow(10,(RX-30)/10)*50)*1e6,pl=PL(D,c.e,H),ta=Math.min(63,Math.round(D/.5539));
+const K=[['Rx level',RX.toFixed(1)+' dBm'],['Rx voltage',A.toFixed(1)+' µV'],['SNR (270.8 kHz)',SNR.toFixed(1)+' dB'],['Eb/N0',SNR.toFixed(1)+' dB'],['BER (AWGN)',BER<1e-6?'< 1e-6':BER.toExponential(1)],['Path loss',pl.toFixed(1)+' dB'],['Link margin',(RX+102).toFixed(1)+' dB'],['Cell radius',RAD.toFixed(2)+' km'],['Handover at',ho.toFixed(2)+' km'],['Timing advance',ta+' (TA)'],['Noise floor',NOISE.toFixed(1)+' dBm']];
+$('kpis').innerHTML=K.map(([a,b],i)=>`<div class="k"><span>${a}</span><strong class="${i==6&&RX<-102?'bad':''}">${b}</strong></div>`).join('');
+// coverage
+let o=cv('cov'),ds=[],la=[],lb=[];for(let d=.1;d<=6;d+=.1){ds.push(d);la.push(rx(P,d));lb.push(rx(43,6-d))}
+let m=frame(o,0,6,-130,-30,tk(0,6,6),tk(-130,-30,5),'distance from BTS A (km)','level (dBm)');line(m,ds,la,V('--a'));line(m,ds,lb,V('--b'));line(m,[0,6],[-102,-102],V('--c'),1.2,[5,4]);
+const gg=m.g;gg.strokeStyle=V('--ink');gg.beginPath();gg.arc(m.mx(D),m.my(RX),5,0,7);gg.stroke();gg.beginPath();gg.moveTo(m.mx(ho),8);gg.lineTo(m.mx(ho),o.h-24);gg.setLineDash([2,3]);gg.stroke();gg.setLineDash([]);
+txt(m,'BTS A',52,20,V('--a'));txt(m,'BTS B (43 dBm)',100,20,V('--b'));txt(m,'sensitivity −102 dBm',52,m.my(-102)-4,V('--c'));txt(m,'handover',m.mx(ho)+4,32);
+$('hov').textContent=`MS at ${D.toFixed(1)} km is served by ${D<ho?'BTS A':'BTS B'}; handover at about ${ho.toFixed(2)} km. Mobile level ${RX.toFixed(1)} dBm from A, ${rx(43,6-D).toFixed(1)} dBm from B.`;
+// waveforms
+const w=wf(bt),S=16,xs=[],xa=[...Array(w.N).keys()].map(i=>i/S),xt=[0,4,8,12,16,20,24],sx=[],sd=[],sa=[];
+w.b.forEach((b,i)=>{sx.push(i,i+1);sd.push(b,b);sa.push(w.a[i],w.a[i])});
+o=cv('c1');m=frame(o,0,24,-1.5,1.5,xt,[-1,0,1],'symbol','level');line(m,sx,sd,V('--b'));line(m,sx,sa,V('--a'));txt(m,'d',o.w-50,16,V('--b'));txt(m,'α',o.w-30,16,V('--a'));
+o=cv('c2');m=frame(o,0,24,-90,90,xt,[-60,-30,0,30,60],'symbol','Δf (kHz)');line(m,xa,Array.from(w.f,v=>v*RB/4/1000),V('--a'));line(m,[0,24],[67.71,67.71],V('--c'),1,[4,3]);line(m,[0,24],[-67.71,-67.71],V('--c'),1,[4,3]);
+const pd=Array.from(w.ph,v=>v*180/Math.PI),mn=Math.min(...pd)-45,mxp=Math.max(...pd)+45;o=cv('c3');m=frame(o,0,24,mn,mxp,xt,tk(mn,mxp,5),'symbol','φ (deg)');line(m,xa,pd,V('--b'));
+const ap=Math.min(A,1e5);o=cv('c4');m=frame(o,0,24,-ap*1.3,ap*1.3,xt,tk(-ap,ap,4).map(v=>+v.toFixed(1)),'symbol','µV');line(m,xa,Array.from(w.ph,p=>ap*Math.cos(p)),V('--a'));line(m,xa,Array.from(w.ph,p=>ap*Math.sin(p)),V('--c'));txt(m,'I',o.w-40,16,V('--a'));txt(m,'Q',o.w-24,16,V('--c'));
+o=cv('c5');m=frame(o,0,24,-1.3,1.3,xt,[-1,0,1],'symbol','amplitude');{const X=[],Y=[];for(let j=0;j<24*64;j++){const t=j/64,i=Math.min(w.N-1,Math.floor(t*S));X.push(t);Y.push(Math.cos(2*Math.PI*4*t+w.ph[i]))}line(m,X,Y,V('--a'),1.2)}
+// scatter
+o=cv('c6');{const g=o.x,cx=o.w/2,cy=o.h/2,r=Math.min(o.w,o.h)/2-24,sn=1/Math.sqrt(2*Math.pow(10,SNR/10));g.strokeStyle=V('--grid');g.beginPath();g.moveTo(cx-r-12,cy);g.lineTo(cx+r+12,cy);g.moveTo(cx,cy-r-12);g.lineTo(cx,cy+r+12);g.stroke();g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
+g.fillStyle=V('--c');g.globalAlpha=.5;for(let i=0;i<w.N;i+=2){g.beginPath();g.arc(cx+r*(Math.cos(w.ph[i])+sn*n1[i]),cy-r*(Math.sin(w.ph[i])+sn*n2[i]),1.8,0,7);g.fill()}g.globalAlpha=1;
+g.strokeStyle=V('--a');g.lineWidth=2;g.beginPath();for(let i=0;i<w.N;i++){const p=cx+r*Math.cos(w.ph[i]),q=cy-r*Math.sin(w.ph[i]);i?g.lineTo(p,q):g.moveTo(p,q)}g.stroke();
+g.fillStyle=V('--mut');g.fillText('circle radius = '+A.toFixed(1)+' µV; noise σ per axis = '+(sn*A).toFixed(1)+' µV',8,o.h-6)}
+// BER
+const MC=mc(bt),ex=[],ib=[],gb=[];for(let e=0;e<=14;e+=.5){ex.push(e);const q=Math.pow(10,e/10);ib.push(lg(Math.max(Q(Math.sqrt(2*q)),1e-6)));gb.push(lg(Math.max(Q(Math.sqrt(2*c.al*q)),1e-6)))}
+o=cv('c7');m=frame(o,0,14,-5,-.3,[0,2,4,6,8,10,12,14],[-5,-4,-3,-2,-1],'Eb/N0 (dB)','log10 BER');line(m,ex,ib,V('--mut'),1.2,[4,3]);line(m,ex,gb,V('--a'));dots(m,MC.map(v=>v[0]),MC.map(v=>lg(v[1])),V('--c'),3.5);
+if(SNR<=14&&SNR>=0){m.g.strokeStyle=V('--b');m.g.lineWidth=2;m.g.beginPath();m.g.arc(m.mx(SNR),m.my(Math.max(lg(BER),-5)),6,0,7);m.g.stroke()}else txt(m,'operating point off scale ('+SNR.toFixed(1)+' dB)',60,20,V('--b'));
+// burst
+const bx=[],by=[];for(let t=0;t<=156.25;t+=.5){let db=-70;if(t<8)db=-70*(.5+.5*Math.cos(Math.PI*t/8));else if(t<140)db=0;else if(t<148)db=-70*(.5-.5*Math.cos(Math.PI*(t-140)/8));bx.push(t);by.push(db)}
+o=cv('c8');m=frame(o,0,156.25,-80,10,[0,30,60,90,120,150],[-70,-50,-30,-10,0],'bit period','dB');line(m,bx,by,V('--b'));txt(m,'148-bit active part',60,m.my(0)+14);txt(m,'guard',o.w-60,m.my(-70)-4);
+// spectrum
+const PS=psd(bt),ref=+$('R').value,Lv=ref?P-3:RX,an=+$('C').value,nf=ref?-200:N30,ymin=ref?Math.min(-100,Lv-70):-135,ymax=Lv+5;
+const SX=[],ST=[],SA=[],rn=rng(11);for(let k=0;k<=520;k++){const f=924.8+k*1.2/520;let p=0;FC.forEach(fc=>p+=Math.pow(10,(Lv+dbc(PS,(f-fc)*1000))/10));SX.push(f);ST.push(10*Math.log10(p+Math.pow(10,(nf+(rn()-.5)*2)/10)));SA.push(Lv+dbc(PS,(f-FC[an])*1000))}
+o=cv('c9');m=frame(o,924.8,926,ymin,ymax,[924.8,925,925.2,925.4,925.6,925.8,926],tk(ymin,ymax,6),'MHz','dBm in 30 kHz');
+if(!ref){line(m,[924.8,926],[N30,N30],V('--c'),1.1,[4,3]);txt(m,'noise floor '+N30.toFixed(0)+' dBm / 30 kHz',50,m.my(N30)-4,V('--c'))}
+line(m,SX,ST,V('--a'));line(m,SX,SA,V('--b'),1.4);FC.forEach((f,i)=>{m.g.textAlign='center';m.g.fillStyle=i==an?V('--b'):V('--mut');m.g.fillText('ARFCN '+ARF(f),m.mx(f),20)});
+// mask
+const ox=[],oy=[],ol=[];for(let k=-1800;k<=1800;k+=10){ox.push(k);oy.push(dbc(PS,k));ol.push(lim(k))}
+o=cv('c10');m=frame(o,-1800,1800,-90,10,[-1800,-1200,-600,0,600,1200,1800],[-80,-60,-40,-20,0],'offset (kHz)','dBc / 30 kHz');line(m,ox,ol,V('--c'),1.5,[5,3]);line(m,ox,oy,V('--a'));
+let mg=99;for(let k=200;k<=1800;k+=10)mg=Math.min(mg,lim(k)-dbc(PS,k));
+$('mg').innerHTML=`Smallest margin to the approximate limit beyond ±200 kHz: <b class="${mg<0?'bad':'ok'}">${mg.toFixed(1)} dB</b> at BT ${bt.toFixed(2)}.`;
+$('ac').tBodies[0].innerHTML=[100,200,400,600,1200,1800].map(k=>{const a=Math.max(dbc(PS,k),dbc(PS,-k)),l=lim(k);return`<tr><td>±${k} kHz</td><td>${a.toFixed(1)} dB</td><td>${l.toFixed(1)} dB</td><td class="${l-a<0?'bad':'ok'}">${(l-a).toFixed(1)} dB</td></tr>`}).join('');
+$('ch').tBodies[0].innerHTML=FC.map((f,i)=>`<tr><td>${f.toFixed(1)} MHz</td><td>${ARF(f)}</td><td>${(f-45).toFixed(1)} MHz</td><td>${i==1?'BCCH + traffic':'Traffic (TCH)'}</td><td>${RX.toFixed(1)} dBm</td></tr>`).join('');
+$('ta').innerHTML=`One-way delay ${(D/.29979).toFixed(1)} µs, round trip ${(2*D/.29979).toFixed(1)} µs, which is ${(2*D/.29979/3.692).toFixed(2)} bit periods. Timing advance TA = ${ta} (one step is about 554 m; the maximum TA = 63 gives roughly 35 km).`;
+slots()}
+function slots(){$('slots').innerHTML=Array.from({length:8},(_,i)=>`<div class="${i==slot?'on':''}" data-i="${i}">TS${i}</div>`).join('');
+$('sl').textContent=+$('C').value==1?(slot==0?'TS0 on 925.2 MHz: BCCH and CCCH, 51-multiframe below.':slot==1?'TS1 on 925.2 MHz: SDCCH/8 signalling.':'TS'+slot+' on 925.2 MHz: traffic channel, 26-multiframe below.'):'TS'+slot+' on '+FC[+$('C').value].toFixed(1)+' MHz: traffic channel, 26-multiframe below.';
+const sg=[['Tail',3,'#6b7d80'],['Data',57,'var(--a)'],['Flag',1,'var(--c)'],['TSC',26,'var(--b)'],['Flag',1,'var(--c)'],['Data',57,'var(--a)'],['Tail',3,'#6b7d80'],['Guard',8.25,'#6b7d80']];
+$('burst').innerHTML=sg.map(s=>`<div style="flex:${s[1]};background:${s[2]}" title="${s[0]} ${s[1]} bits">${s[1]>=20?s[0]+' '+s[1]:s[1]>=8?'G':''}</div>`).join('');
+$('m26').innerHTML=Array.from({length:26},(_,i)=>`<div style="${i==12?'background:var(--b)':i==25?'background:var(--c)':''}">${i==12?'S':i==25?'I':'T'}</div>`).join('');
+$('m51').innerHTML=Array.from({length:51},(_,i)=>{const t=i==50?'I':i%10==0?'F':i%10==1?'S':i%10<6&&i<10?'B':'C',c=t=='F'?'--b':t=='S'?'--c':t=='B'?'--a':t=='I'?'--mut':'--a';return`<div style="background:${t=='C'?'var(--grid);color:var(--ink)':'var('+c+')'}">${t}</div>`}).join('')}
+$('C').innerHTML=FC.map((f,i)=>`<option value="${i}">${f.toFixed(1)} MHz (ARFCN ${ARF(f)})</option>`).join('');$('C').value=1;
+document.addEventListener('click',e=>{const t=e.target.closest('#slots div');if(t){slot=+t.dataset.i;slots()}});
+['P','D','F','H','B','E','C','R'].forEach(i=>$(i).oninput=draw);
+$('nb').onclick=()=>{seed++;zeros=0;draw()};$('z').onclick=()=>{zeros=1;draw()};
+let tm=0;$('drv').onclick=()=>{if(tm){clearInterval(tm);tm=0;$('drv').textContent='Drive the MS';return}$('drv').textContent='Stop';$('D').value=.1;tm=setInterval(()=>{const v=+$('D').value+.1;if(v>6){clearInterval(tm);tm=0;$('drv').textContent='Drive the MS';return}$('D').value=v.toFixed(1);draw()},120)};
+$('rst').onclick=()=>{clearInterval(tm);tm=0;$('drv').textContent='Drive the MS';$('P').value=43;$('D').value=3;$('F').value=6;$('H').value=50;$('B').value=.3;$('E').value=0;seed=3;zeros=0;draw()};
+draw();addEventListener('resize',draw);
+</script></body></html>
